@@ -1,4 +1,4 @@
-﻿using Kingdee.BOS;
+using Kingdee.BOS;
 using Kingdee.BOS.Core.DependencyRules;
 using Kingdee.BOS.ServiceFacade.KDServiceFx;
 using System;
