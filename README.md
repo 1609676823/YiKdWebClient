@@ -108,11 +108,17 @@ dotnet add package YiKdWebClient
 
 ### 2.4 维护者：自动发布
 
-在 [YiKdWebClient.csproj](YiKdWebClient/YiKdWebClient.csproj) 中递增 `VersionPrefix`（三段或四段数字，例如 `1.0.0.34`），将同一提交推送到两个仓库的 `master`。程序集版本、文件版本、NuGet 包和发行标签均由它派生，无需手动打标签。
+两站分别测试并构建 `master` 上的所有目标框架。**新版本自动创建标签和发行版；同版本重新构建会替换原 ZIP 并更新发行说明，下载地址不变。** 其他版本不受影响。GitHub PR 只验证，不发布。
 
-- [Gitee Go](https://gitee.com/lnsyzjw/yi-kd-web-client/gitee_go) 和 [GitHub Actions](https://github.com/1609676823/YiKdWebClient/actions/workflows/release.yml) 分别运行单元测试、构建客户端全部目标框架，核对 NuGet 包和独立 DLL 后创建 `v<版本>` 发行版。相同版本再次运行不会替换原附件。GitHub PR 只验证、不发布。
-- 单个 ZIP 含客户端 DLL、复制到输出目录的依赖、XML 文档、一个多目标框架 NuGet 包、README 和许可证。示例程序、服务端示例插件、测试程序集及本地配置不打包。两端独立构建，请用各自发行说明中的 SHA-256 校验。流水线不向 NuGet.org 推包。
-- 如需重试，在对应平台对同一提交重新运行。若标签已指向其他提交或已有发行版缺少目标附件，流水线会停止。若 Gitee 上传中断，确认发行版为空且标签仍指向原提交后，可在原构建的“编辑运行”中仅对本次重试允许更新，补传原构建的 ZIP。不要移动标签或覆盖已有附件。
+| 触发方式 | 操作 |
+| --- | --- |
+| 推送 | 将提交推送到两个仓库的 `master`。发新版本时，只需递增 [YiKdWebClient.csproj](YiKdWebClient/YiKdWebClient.csproj) 中的 `VersionPrefix`（三段或四段数字，例如 `1.0.0.34`）。 |
+| 手动构建最新代码 | 在 [Gitee Go](https://gitee.com/lnsyzjw/yi-kd-web-client/gitee_go) 运行 `YiKdWebClient Release`；在 [GitHub Actions](https://github.com/1609676823/YiKdWebClient/actions/workflows/release.yml) 点击 **Run workflow**。选择 `master`，无需改版本号。 |
+| 定时构建 | 每天北京时间 **03:17**，Gitee Go 定时触发同一条发布流水线，[GitHub Daily](https://github.com/1609676823/YiKdWebClient/actions/workflows/daily.yml) 调用同一个 Release 作业。平台排队可能导致延迟。 |
+
+如果要重跑同一次构建，在新流程的运行记录中选择“重新运行流水线”或 **Re-run all jobs**。历史记录可能使用旧代码和旧配置，构建最新代码请用上表的手动入口。已有 Git 标签不移动，ZIP 对应的实际构建提交和 SHA-256 见各站发行说明。
+
+每个 ZIP 含客户端 DLL、输出目录中的依赖、XML 文档、一个多目标框架 NuGet 包、README 和许可证。示例程序、服务端示例插件、测试程序集及本地配置不打包。**不会向 NuGet.org 推包**。NuGet 可能缓存同版本包，向使用者正式分发代码变更时建议递增版本号。
 
 本地验证（.NET 10 SDK 或更高，在仓库根目录执行；只生成 `artifacts/release/` 下的 ZIP，不会发布）：
 

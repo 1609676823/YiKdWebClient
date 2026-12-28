@@ -7,7 +7,8 @@ triggers:
       precise:
         - master
   schedule:
-    - cron: '0 17 13 * * ?'
+    # 北京时间每天 03:17；Gitee Go 的第一段为秒。
+    - cron: '0 17 3 * * ?'
 strategy:
   blocking: true
   stepTimeout: 25
