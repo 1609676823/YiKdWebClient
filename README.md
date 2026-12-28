@@ -71,7 +71,20 @@ YiKdWebClient 是一个用于调用 **金蝶云星空 WebAPI** 的轻量级 .NET
 
 **下载编译好的版本：** [Gitee 发行版](https://gitee.com/lnsyzjw/yi-kd-web-client/releases) · [GitHub Releases](https://github.com/1609676823/YiKdWebClient/releases/latest)
 
-选择 `YiKdWebClient-v<版本>.zip`，不要选平台生成的 Source code。解压后可直接把含 `.nupkg` 的目录添加为本地 NuGet 源；也可按目标框架选择目录（例如 `net48` 或 `net8.0`），引用其中的 `YiKdWebClient.dll`，并保留同目录下的依赖。不要混用不同框架的 DLL。配置文件请按第 3 节单独创建。
+选择 `YiKdWebClient-v<版本>.zip`，不要选平台生成的源码压缩包。解压后任选一种方式接入，配置文件请按第 3 节单独创建。
+
+- **NuGet（推荐）**：把含 `.nupkg` 的目录添加为本地 NuGet 源，安装对应版本。部分旧框架还需要从现有包源或缓存还原 Microsoft 依赖。
+- **直接引用 DLL**：选择与项目匹配的框架目录（如 `net48` 或 `net8.0`），一起引用该目录内的所有 DLL，不要混用不同目录。`net5.0` 只引用主 DLL 会与框架自带的 JSON 库发生版本冲突。
+
+例如，若将解压后的版本目录改名为项目下的 `lib/YiKdWebClient`，且目标框架名与子目录名一致，可在 SDK 风格的 `.csproj` 中添加：
+
+```xml
+<ItemGroup>
+  <Reference Include="lib/YiKdWebClient/$(TargetFramework)/*.dll">
+    <Private>true</Private>
+  </Reference>
+</ItemGroup>
+```
 
 ### 2.1 Visual Studio NuGet 管理器
 
