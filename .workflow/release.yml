@@ -41,6 +41,8 @@ stages:
         displayName: 创建或更新 Gitee 发行版
         releaseName: '${RELEASE_TAG}'
         tagName: '${RELEASE_TAG}'
+        # Gitee 插件不接受空描述；用固定的 Markdown 注释，不生成可见的构建备注。
+        description: '<!-- YiKdWebClient -->'
         upstreamArtifact:
           - RELEASE_FILES
         # Gitee Go 解压目录制品时只保留末级目录 release，不保留父目录 artifacts。
