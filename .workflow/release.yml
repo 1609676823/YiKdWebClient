@@ -46,7 +46,8 @@ stages:
         displayName: 创建或更新 Gitee 发行版
         releaseName: '${RELEASE_TAG}'
         tagName: '${RELEASE_TAG}'
-        description: 'YiKdWebClient ${RELEASE_TAG}：各目标框架的 DLL、XML 文档及 NuGet 包。下载 ${RELEASE_ARCHIVE}，按目标框架选择 DLL 或使用 .nupkg。构建提交：${RELEASE_COMMIT}。SHA-256: ${RELEASE_SHA256}'
+        # 插件会先按文件名读取描述，变量展开后须小于文件名长度上限（255 字节）。
+        description: '${RELEASE_ARCHIVE}：多框架 DLL、XML 文档及 NuGet 包。构建提交：${RELEASE_COMMIT}。SHA-256: ${RELEASE_SHA256}'
         upstreamArtifact:
           - RELEASE_FILES
         # Gitee Go 解压目录制品时只保留末级目录 release，不保留父目录 artifacts。
