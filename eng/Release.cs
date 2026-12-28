@@ -109,22 +109,14 @@ if (args[0] == "gitee")
     var commit = Run(true, "git", "rev-parse", "HEAD").Trim();
     // 使用提交号而非分支或可变标签，确保重建后仍能下载对应源码。
     var src = $"https://gitee.com/lnsyzjw/yi-kd-web-client/repository/archive/{commit}";
-    File.WriteAllText(Path.Combine(output, "notes.md"), $"""
-        **{archive}**：多框架 DLL、XML 文档及 NuGet 包。构建：{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC。
-
-        本次构建源码：[ZIP]({src}.zip) · [tar.gz]({src}.tar.gz)（下方 Source code 对应版本标签）。
-
-        构建提交：{commit}
-
-        编译包 SHA-256: {digest}
-        """);
     // 只有 master 的非 PR 构建可发布。同版本仅替换编译 ZIP 和说明，不移动标签。
     var skip = branch != "master" || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITEE_PULL_ID"))
         || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITEE_PULL_REQUEST_ID"));
     Console.WriteLine($"Gitee: branch={branch}, tag={tag}, skip={skip}");
     File.AppendAllText("GITEE_PARAMS",
         $"RELEASE_TAG={tag}\nRELEASE_ARCHIVE={archive}\nRELEASE_SHA256={digest}\n" +
-        $"RELEASE_COMMIT={commit}\nRELEASE_SKIP={(skip ? "yes" : "no")}\n");
+        $"RELEASE_COMMIT={commit}\nRELEASE_SOURCE={src}\nRELEASE_UTC={DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}\n" +
+        $"RELEASE_SKIP={(skip ? "yes" : "no")}\n");
 }
 
 static string Run(bool capture, string command, params string[] arguments)

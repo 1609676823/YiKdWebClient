@@ -41,8 +41,15 @@ stages:
         displayName: 创建或更新 Gitee 发行版
         releaseName: '${RELEASE_TAG}'
         tagName: '${RELEASE_TAG}'
-        # 从上游制品读取发行说明，不把长链接当成文件名；只上传编译 ZIP。
-        description: './release/notes.md'
+        # 插件读取说明时上游制品尚不可用；直接传入 Markdown，不依赖制品中的文件。
+        description: |-
+          **${RELEASE_ARCHIVE}**：多框架 DLL、XML 文档及 NuGet 包。构建：${RELEASE_UTC} UTC。
+
+          本次构建源码：[ZIP](${RELEASE_SOURCE}.zip) · [tar.gz](${RELEASE_SOURCE}.tar.gz)（下方 Source code 对应版本标签）。
+
+          构建提交：${RELEASE_COMMIT}
+
+          编译包 SHA-256: ${RELEASE_SHA256}
         upstreamArtifact:
           - RELEASE_FILES
         # Gitee Go 解压目录制品时只保留末级目录 release，不保留父目录 artifacts。
@@ -64,19 +71,26 @@ stages:
     steps:
       - step: build@dotnet
         name: verify_zip
-        displayName: 校验发行附件 SHA-256
+        displayName: 校验发行附件 SHA-256 和说明
         dotnetVersion: '10.0'
         commands:
           - |
             set -eu
             url="https://gitee.com/lnsyzjw/yi-kd-web-client/releases/download/$RELEASE_TAG/$RELEASE_ARCHIVE"
+            api="https://gitee.com/api/v5/repos/lnsyzjw/yi-kd-web-client/releases/tags/$RELEASE_TAG"
             for attempt in 1 2 3 4 5; do
               if curl -fsSL --max-time 60 "$url?sha256=$RELEASE_SHA256" -o "$RELEASE_ARCHIVE" &&
-                 echo "$RELEASE_SHA256  $RELEASE_ARCHIVE" | sha256sum --check -; then
+                 echo "$RELEASE_SHA256  $RELEASE_ARCHIVE" | sha256sum --check - &&
+                 curl -fsSL --max-time 30 "$api?sha256=$RELEASE_SHA256" -o release.json &&
+                 grep -Fq "$RELEASE_SHA256" release.json &&
+                 grep -Fq "$RELEASE_UTC UTC" release.json &&
+                 grep -Fq "$RELEASE_SOURCE.zip" release.json &&
+                 grep -Fq "$RELEASE_SOURCE.tar.gz" release.json; then
                 exit 0
               fi
               sleep 5
             done
+            echo "Release ZIP or description does not match this build: $RELEASE_COMMIT" >&2
             exit 1
         strategy:
           expression:
