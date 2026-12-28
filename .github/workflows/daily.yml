@@ -1,0 +1,14 @@
+name: YiKdWebClient Daily
+
+on:
+  schedule:
+    - cron: '9 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  daily:
+    if: github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/release.yml

@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [master]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -32,6 +33,7 @@ jobs:
         with:
           path: artifacts/release/${{ steps.pack.outputs.archive }}
           archive: false
+          overwrite: true
           if-no-files-found: error
           retention-days: 7
 
@@ -51,7 +53,7 @@ jobs:
         with:
           name: ${{ needs.package.outputs.archive }}
           skip-decompress: true
-      - name: Create the release only if the version is new
+      - name: Create or refresh the release ZIP
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,26 +65,50 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ && "$ARCHIVE" == "YiKdWebClient-$TAG.zip" ]]
           printf '%s  %s\n' "$SHA256" "$ARCHIVE" | sha256sum --check -
           repo="repos/$GITHUB_REPOSITORY"
+          notes="YiKdWebClient $TAG：各目标框架的 DLL、XML 文档及 NuGet 包。下载 $ARCHIVE，按目标框架选择 DLL 或使用 .nupkg。构建提交：$GITHUB_SHA。SHA-256: $SHA256"
           release=$(gh api --paginate "$repo/releases?per_page=100" |
             jq -c --arg tag "$TAG" '.[] | select(.tag_name == $tag)')
-          if [[ -n "$release" ]]; then
-            jq -e --arg file "$ARCHIVE" '(.draft | not) and any(.assets[];
-              .name == $file and .state == "uploaded" and .size > 0)' <<< "$release"
-            echo "$TAG already published. Keeping the original ZIP."
-            exit 0
-          fi
-
-          refs=$(gh api "$repo/git/matching-refs/tags/$TAG")
-          if jq -e --arg ref "refs/tags/$TAG" 'any(.[]; .ref == $ref)' <<< "$refs"; then
-            commit=$(gh api "$repo/commits/$TAG" --jq .sha)
-            if [[ "$commit" != "$GITHUB_SHA" ]]; then
-              echo "::error::$TAG points to another commit: $commit"
-              exit 1
+          if [[ -z "$release" ]]; then
+            refs=$(gh api "$repo/git/matching-refs/tags/$TAG")
+            if jq -e --arg ref "refs/tags/$TAG" 'any(.[]; .ref == $ref)' <<< "$refs"; then
+              commit=$(gh api "$repo/commits/$TAG" --jq .sha)
+              if [[ "$commit" != "$GITHUB_SHA" ]]; then
+                echo "::error::$TAG points to another commit: $commit"
+                exit 1
+              fi
             fi
+            gh release create "$TAG" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "$TAG" --notes "$notes"
+          else
+            jq -e '(.draft or .immutable or .prerelease) | not' <<< "$release" >/dev/null
+            old=$(jq -r --arg file "$ARCHIVE" '.assets[] | select(.name == $file) | .id' <<< "$release")
+            # 先上传并验证新附件，再切换文件名；失败时可恢复尚未删除的旧附件。
+            suffix="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            pending="pending-$suffix-$ARCHIVE"
+            cp "$ARCHIVE" "$pending"
+            gh release upload "$TAG" "$pending" --repo "$GITHUB_REPOSITORY"
+            staged=$(gh api "$repo/releases/tags/$TAG" | jq -ce --arg file "$pending" '.assets[] | select(.name == $file)')
+            new=$(jq -er '.id' <<< "$staged")
+            rename() { gh api -X PATCH "$repo/releases/assets/$1" -f name="$2" --silent; }
+            remove() { gh api -X DELETE "$repo/releases/assets/$1" --silent; }
+            swapping=false
+            rollback() {
+              if [[ "$swapping" == true ]]; then
+                rename "$new" "$pending" || true
+                if [[ -n "$old" ]]; then rename "$old" "$ARCHIVE" || return; fi
+                jq '{body}' <<< "$release" | gh api -X PATCH "$repo/releases/$(jq -r '.id' <<< "$release")" --input - --silent
+              fi
+              remove "$new"
+            }
+            trap rollback EXIT
+            jq -e --arg hash "sha256:$SHA256" '.state == "uploaded" and .digest == $hash' <<< "$staged"
+            if [[ -n "$old" ]]; then rename "$old" "previous-$suffix-$ARCHIVE"; fi
+            swapping=true
+            rename "$new" "$ARCHIVE"
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes "$notes"
           fi
-
-          gh release create "$TAG" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "$TAG" \
-            --notes "YiKdWebClient $TAG：各目标框架的 DLL、XML 文档及 NuGet 包。下载 $ARCHIVE，按目标框架选择 DLL 或使用 .nupkg。SHA-256: $SHA256"
-          gh api "$repo/releases/tags/$TAG" | jq -e --arg file "$ARCHIVE" --arg hash "sha256:$SHA256" \
-            'any(.assets[]; .name == $file and .state == "uploaded" and .digest == $hash)'
+          gh api "$repo/releases/tags/$TAG" | jq -e --arg file "$ARCHIVE" --arg hash "sha256:$SHA256" --arg notes "$notes" \
+            '.body == $notes and any(.assets[]; .name == $file and .state == "uploaded" and .digest == $hash)'
+          trap - EXIT
+          if [[ -n "${old:-}" ]]; then remove "$old"; fi
+          echo "Published $TAG: $ARCHIVE SHA-256: $SHA256"

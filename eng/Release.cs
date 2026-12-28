@@ -106,36 +106,11 @@ if (args[0] == "gitee")
 {
     // Gitee Go 通过工作区的 GITEE_PARAMS 向下游原生发行插件传值。
     var branch = Environment.GetEnvironmentVariable("GITEE_BRANCH");
-    var skip = branch != "master" || await AlreadyPublished(tag, archive);
+    // 只有 master 可发布。已发布的版本也要重新上传，不移动原有标签。
+    var skip = branch != "master" || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITEE_PULL_ID"));
     Console.WriteLine($"Gitee: branch={branch}, tag={tag}, skip={skip}");
     File.AppendAllText("GITEE_PARAMS",
         $"RELEASE_TAG={tag}\nRELEASE_ARCHIVE={archive}\nRELEASE_SHA256={digest}\nRELEASE_SKIP={(skip ? "yes" : "no")}\n");
-}
-
-static async Task<bool> AlreadyPublished(string tag, string archive)
-{
-    const string repo = "lnsyzjw/yi-kd-web-client";
-    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-    // Gitee 对尚未发布的标签返回 HTTP 200 和 JSON null。
-    var response = await http.GetStringAsync($"https://gitee.com/api/v5/repos/{repo}/releases/tags/{tag}");
-    var release = JsonDocument.Parse(response).RootElement;
-    if (release.ValueKind != JsonValueKind.Null)
-    {
-        if (release.GetProperty("tag_name").GetString() == tag &&
-            release.GetProperty("assets").EnumerateArray().Any(a =>
-                a.GetProperty("name").GetString() == archive &&
-                a.GetProperty("browser_download_url").GetString()!.Contains("/releases/download/")))
-            return true;
-        throw new InvalidDataException($"Existing release {tag} has no {archive}. Refusing to overwrite it.");
-    }
-
-    // 避免把新提交的构建物关联到已存在的其他提交的标签（包括附注标签）。
-    var refs = Run(true, "git", "ls-remote", "--tags", $"https://gitee.com/{repo}.git",
-        $"refs/tags/{tag}", $"refs/tags/{tag}^{{}}");
-    var commit = refs.Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Split('\t')[0];
-    if (commit != null && commit != Environment.GetEnvironmentVariable("GITEE_COMMIT"))
-        throw new InvalidDataException($"{tag} already points to {commit}.");
-    return false;
 }
 
 static string Run(bool capture, string command, params string[] arguments)
