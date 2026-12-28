@@ -62,11 +62,6 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ && "$ARCHIVE" == "YiKdWebClient-$TAG.zip" ]]
           printf '%s  %s\n' "$SHA256" "$ARCHIVE" | sha256sum --check -
           repo="repos/$GITHUB_REPOSITORY"
-          # Source code 由固定的版本标签生成，另给出与本次编译包一致的源码直链。
-          src="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/archive/$GITHUB_SHA"
-          notes="**$ARCHIVE**：多框架 DLL、XML 文档及 NuGet 包。更新：$(date -u '+%Y-%m-%d %H:%M:%S UTC')。"
-          notes+=$'\n\n'"本次构建源码：[ZIP]($src.zip) · [tar.gz]($src.tar.gz)（下方 Source code 对应版本标签）。"
-          notes+=$'\n\n'"构建提交：$GITHUB_SHA"$'\n\n'"编译包 SHA-256: $SHA256"
           release=$(gh api --paginate "$repo/releases?per_page=100" |
             jq -c --arg tag "$TAG" '.[] | select(.tag_name == $tag)')
           if [[ -z "$release" ]]; then
@@ -79,7 +74,7 @@ jobs:
               fi
             fi
             gh release create "$TAG" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" --title "$TAG" --notes "$notes"
+              --target "$GITHUB_SHA" --title "$TAG"
           else
             jq -e '(.draft or .immutable or .prerelease) | not' <<< "$release" >/dev/null
             old=$(jq -r --arg file "$ARCHIVE" '.assets[] | select(.name == $file) | .id' <<< "$release")
@@ -97,7 +92,6 @@ jobs:
               if [[ "$swapping" == true ]]; then
                 rename "$new" "$pending" || true
                 if [[ -n "$old" ]]; then rename "$old" "$ARCHIVE" || return; fi
-                jq '{body}' <<< "$release" | gh api -X PATCH "$repo/releases/$(jq -r '.id' <<< "$release")" --input - --silent
               fi
               remove "$new"
             }
@@ -106,10 +100,9 @@ jobs:
             if [[ -n "$old" ]]; then rename "$old" "previous-$suffix-$ARCHIVE"; fi
             swapping=true
             rename "$new" "$ARCHIVE"
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes "$notes"
           fi
-          gh api "$repo/releases/tags/$TAG" | jq -e --arg file "$ARCHIVE" --arg hash "sha256:$SHA256" --arg notes "$notes" \
-            '.body == $notes and any(.assets[]; .name == $file and .state == "uploaded" and .digest == $hash)'
+          gh api "$repo/releases/tags/$TAG" | jq -e --arg file "$ARCHIVE" --arg hash "sha256:$SHA256" \
+            'any(.assets[]; .name == $file and .state == "uploaded" and .digest == $hash)'
           trap - EXIT
           if [[ -n "${old:-}" ]]; then remove "$old"; fi
           echo "Published $TAG: $ARCHIVE SHA-256: $SHA256"

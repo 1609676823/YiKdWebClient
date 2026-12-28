@@ -106,16 +106,12 @@ if (args[0] == "gitee")
 {
     // Gitee Go 通过工作区的 GITEE_PARAMS 向下游原生发行插件传值。
     var branch = Environment.GetEnvironmentVariable("GITEE_BRANCH");
-    var commit = Run(true, "git", "rev-parse", "HEAD").Trim();
-    // 使用提交号而非分支或可变标签，确保重建后仍能下载对应源码。
-    var src = $"https://gitee.com/lnsyzjw/yi-kd-web-client/repository/archive/{commit}";
-    // 只有 master 的非 PR 构建可发布。同版本仅替换编译 ZIP 和说明，不移动标签。
+    // 只有 master 的非 PR 构建可发布。同版本只替换编译 ZIP，不移动标签。
     var skip = branch != "master" || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITEE_PULL_ID"))
         || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITEE_PULL_REQUEST_ID"));
     Console.WriteLine($"Gitee: branch={branch}, tag={tag}, skip={skip}");
     File.AppendAllText("GITEE_PARAMS",
         $"RELEASE_TAG={tag}\nRELEASE_ARCHIVE={archive}\nRELEASE_SHA256={digest}\n" +
-        $"RELEASE_COMMIT={commit}\nRELEASE_SOURCE={src}\nRELEASE_UTC={DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}\n" +
         $"RELEASE_SKIP={(skip ? "yes" : "no")}\n");
 }
 

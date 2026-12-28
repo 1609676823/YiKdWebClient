@@ -115,9 +115,9 @@ GitHub 和 Gitee 各有两个任务。**推送代码、推送标签、创建或�
 | YiKdWebClient Release - 手动发布 | 在 [GitHub Actions](https://github.com/1609676823/YiKdWebClient/actions/workflows/release.yml) 点击 **Run workflow**，或在 [Gitee Go](https://gitee.com/lnsyzjw/yi-kd-web-client/gitee_go/pipelines?codeRef=master&codeType=branch) 点击对应的 **运行**。选择 `master`。如需立即更新两站，请分别执行。 |
 | YiKdWebClient Daily - 每日更新 | 两站各自于每天 **UTC 00:00（北京时间 08:00）** 启动，无需推送。实际完成时间取决于排队和构建耗时。 |
 
-发新版本时，递增 [YiKdWebClient.csproj](YiKdWebClient/YiKdWebClient.csproj) 中的 `VersionPrefix`（三段或四段数字），推送后手动运行或等待每日更新。新版本自动创建标签和发行版；同版本替换原 ZIP 并更新发行说明，下载地址不变。其他版本不受影响。
+发新版本时，递增 [YiKdWebClient.csproj](YiKdWebClient/YiKdWebClient.csproj) 中的 `VersionPrefix`（三段或四段数字），推送后手动运行或等待每日更新。新版本自动创建标签和发行版；同版本只替换编译 ZIP，下载地址不变。其他版本不受影响。
 
-**同版本重建不删除、不移动已有标签。** 页面自带的 **Source code** 对应版本标签，不一定是最近一次构建的代码。要下载与编译包完全匹配的源码，请使用发行说明中的 **本次构建源码（ZIP / tar.gz）**，链接按完整提交号生成。说明还列出 UTC 时间和编译包 SHA-256；页面顶部的发布时间可能保持不变。
+**同版本重建不删除、不移动已有标签。** 页面自带的 **Source code** 始终对应版本标签，不随编译 ZIP 更新。标签由维护者管理，流水线通过 SHA-256 校验附件，不依赖发行备注。
 
 构建最新代码请用上表的手动入口。历史运行可能使用旧代码和旧配置。Gitee Go 通过原生发行插件更新同名附件和说明，无需在仓库或流水线里额外保存个人令牌。
 
