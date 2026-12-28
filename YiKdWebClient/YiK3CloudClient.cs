@@ -167,6 +167,7 @@ namespace YiKdWebClient
         /// <returns></returns>
         public string ExecApiDynamicFormService(string formid, string json, string ServicesStubpath, bool AutoLogin = true, bool AutoLogout = true,bool userawjson=false)
         {
+            this.ReturnOperationWebModel = new Model.RequestWebModel();
             Instance = this;
             string resjson = string.Empty;
             #region 校验登录是否成功
@@ -242,7 +243,6 @@ namespace YiKdWebClient
                 loginByAppSecret.Timeout = this.Timeout;
                 loginByAppSecret.RequestHeaders = this.RequestHeaders;
                 string jsonString = loginByAppSecret.GetLoginJson(AppSettingsModel, UnsafeRelaxedJsonEscaping);
-                ReturnLoginWebModel.RealRequestBody = jsonString;
                 requestWebModel = loginByAppSecret.Login(AppSettingsModel.XKDApiServerUrl, jsonString, true);
             }
        
@@ -266,7 +266,6 @@ namespace YiKdWebClient
                 validateLogin.Timeout = this.Timeout;
                 validateLogin.RequestHeaders = this.RequestHeaders;
                 string jsonString = validateLogin.GetLoginJson(validateLoginSettingsModel, UnsafeRelaxedJsonEscaping);
-                ReturnLoginWebModel.RealRequestBody = jsonString;
                 requestWebModel = validateLogin.Login(this.validateLoginSettingsModel.Url!, jsonString, true);
 
             }
@@ -285,7 +284,6 @@ namespace YiKdWebClient
                 loginBySimplePassport.Timeout = this.Timeout;
                 loginBySimplePassport.RequestHeaders = this.RequestHeaders;
                 string jsonString = loginBySimplePassport.GetLoginJson(this.LoginBySimplePassportModel, UnsafeRelaxedJsonEscaping);
-                ReturnLoginWebModel.RealRequestBody = jsonString;
                 requestWebModel = loginBySimplePassport.Login(this.LoginBySimplePassportModel.Url, jsonString, true);
 
             }
@@ -304,7 +302,6 @@ namespace YiKdWebClient
                 validateUserEnDeCode.Timeout = this.Timeout;
                 validateUserEnDeCode.RequestHeaders = this.RequestHeaders;
                 string jsonString = validateUserEnDeCode.GetLoginJson(validateLoginSettingsModel, UnsafeRelaxedJsonEscaping);
-                ReturnLoginWebModel.RealRequestBody = jsonString;
                 requestWebModel = validateUserEnDeCode.Login(this.validateLoginSettingsModel.Url!, jsonString, true);
 
             }
@@ -316,7 +313,6 @@ namespace YiKdWebClient
                 loginBySign.Timeout = this.Timeout;
                 loginBySign.RequestHeaders = this.RequestHeaders;
                 string jsonString = loginBySign.GetLoginJson(AppSettingsModel, UnsafeRelaxedJsonEscaping);
-                ReturnLoginWebModel.RealRequestBody = jsonString;
                 requestWebModel = loginBySign.Login(AppSettingsModel.XKDApiServerUrl, jsonString, true);
             }
 
@@ -375,6 +371,7 @@ namespace YiKdWebClient
         //[Obsolete("兼容性变更：ExecuteOperation 参数顺序已由 (opNumber, formid, json, ...) 调整为与官方 SDK 一致的 (formid, opNumber, json, ...)。方法仍可使用，请检查并修改现有调用。", false)]
         public string ExecuteOperation(string formid, string opNumber, string json, bool AutoLogin = true, bool AutoLogout = true)
         {
+            this.ReturnOperationWebModel = new Model.RequestWebModel();
             string resjson = string.Empty;
             #region 校验登录是否成功旧版
             //string LoginResultType = string.Empty;
