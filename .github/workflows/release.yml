@@ -46,11 +46,14 @@ jobs:
       group: release-${{ needs.package.outputs.tag }}
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ needs.package.outputs.archive }}
           skip-decompress: true
-      - name: Create or refresh the release ZIP
+      - name: Publish the ZIP and both Source code archives at the same commit
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,20 +65,22 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ && "$ARCHIVE" == "YiKdWebClient-$TAG.zip" ]]
           printf '%s  %s\n' "$SHA256" "$ARCHIVE" | sha256sum --check -
           repo="repos/$GITHUB_REPOSITORY"
-          notes="YiKdWebClient $TAG：各目标框架的 DLL、XML 文档及 NuGet 包。下载 $ARCHIVE，按目标框架选择 DLL 或使用 .nupkg。构建提交：$GITHUB_SHA。SHA-256: $SHA256"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          notes="YiKdWebClient $TAG：各目标框架的 DLL、XML 文档及 NuGet 包。下载 $ARCHIVE，按目标框架选择 DLL 或使用 .nupkg。更新：$(date -u '+%Y-%m-%d %H:%M:%S UTC')。构建提交：$GITHUB_SHA。SHA-256: $SHA256"
+          previous=''
+          restore_tag() {
+            if [[ -n "$previous" ]]; then
+              git -c push.followTags=false push --force-with-lease="refs/tags/$TAG:$GITHUB_SHA" origin "$previous:refs/tags/$TAG"
+            fi
+          }
           release=$(gh api --paginate "$repo/releases?per_page=100" |
             jq -c --arg tag "$TAG" '.[] | select(.tag_name == $tag)')
           if [[ -z "$release" ]]; then
-            refs=$(gh api "$repo/git/matching-refs/tags/$TAG")
-            if jq -e --arg ref "refs/tags/$TAG" 'any(.[]; .ref == $ref)' <<< "$refs"; then
-              commit=$(gh api "$repo/commits/$TAG" --jq .sha)
-              if [[ "$commit" != "$GITHUB_SHA" ]]; then
-                echo "::error::$TAG points to another commit: $commit"
-                exit 1
-              fi
-            fi
+            previous=$(bash eng/release-sources.sh sync "$TAG" "$GITHUB_SHA" "$url")
+            trap restore_tag EXIT
             gh release create "$TAG" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" --title "$TAG" --notes "$notes"
+            trap - EXIT
           else
             jq -e '(.draft or .immutable or .prerelease) | not' <<< "$release" >/dev/null
             old=$(jq -r --arg file "$ARCHIVE" '.assets[] | select(.name == $file) | .id' <<< "$release")
@@ -90,20 +95,24 @@ jobs:
             remove() { gh api -X DELETE "$repo/releases/assets/$1" --silent; }
             swapping=false
             rollback() {
+              restore_tag || echo "::error::Failed to restore $TAG; check concurrent updates."
               if [[ "$swapping" == true ]]; then
                 rename "$new" "$pending" || true
                 if [[ -n "$old" ]]; then rename "$old" "$ARCHIVE" || return; fi
-                jq '{body}' <<< "$release" | gh api -X PATCH "$repo/releases/$(jq -r '.id' <<< "$release")" --input - --silent
+                jq '{body, target_commitish}' <<< "$release" | gh api -X PATCH "$repo/releases/$(jq -r '.id' <<< "$release")" --input - --silent
               fi
               remove "$new"
             }
             trap rollback EXIT
             jq -e --arg hash "sha256:$SHA256" '.state == "uploaded" and .digest == $hash' <<< "$staged"
+            previous=$(bash eng/release-sources.sh sync "$TAG" "$GITHUB_SHA" "$url")
             if [[ -n "$old" ]]; then rename "$old" "previous-$suffix-$ARCHIVE"; fi
             swapping=true
             rename "$new" "$ARCHIVE"
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes "$notes"
+            gh api -X PATCH "$repo/releases/$(jq -r '.id' <<< "$release")" \
+              -f body="$notes" -f target_commitish="$GITHUB_SHA" --silent
           fi
+          bash eng/release-sources.sh verify "$TAG" "$GITHUB_SHA" "$url"
           gh api "$repo/releases/tags/$TAG" | jq -e --arg file "$ARCHIVE" --arg hash "sha256:$SHA256" --arg notes "$notes" \
             '.body == $notes and any(.assets[]; .name == $file and .state == "uploaded" and .digest == $hash)'
           trap - EXIT

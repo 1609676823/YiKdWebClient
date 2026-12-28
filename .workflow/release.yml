@@ -31,6 +31,24 @@ stages:
             cpu: '2'
             memory: '4'
 
+  - name: sources
+    displayName: 同步 Source code 版本标签
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: build@dotnet
+        name: sync_tag
+        displayName: 将当前版本标签指向本次构建提交
+        dotnetVersion: '10.0'
+        commands:
+          - bash eng/release-sources.sh sync "$RELEASE_TAG" "$RELEASE_COMMIT" https://gitee.com/lnsyzjw/yi-kd-web-client
+        strategy:
+          expression:
+            - logicalOperator: ''
+              key: '${RELEASE_SKIP}'
+              relationalOperator: '=='
+              value: 'yes'
+
   - name: publish
     displayName: 发布新版本或替换同版本附件
     strategy: naturally
@@ -42,7 +60,7 @@ stages:
         releaseName: '${RELEASE_TAG}'
         tagName: '${RELEASE_TAG}'
         # 插件会先按文件名读取描述，变量展开后须小于文件名长度上限（255 字节）。
-        description: '${RELEASE_ARCHIVE}：多框架 DLL、XML 文档及 NuGet 包。构建提交：${RELEASE_COMMIT}。SHA-256: ${RELEASE_SHA256}'
+        description: '${RELEASE_ARCHIVE}：DLL、XML、NuGet。构建：${RELEASE_UTC} UTC。提交：${RELEASE_COMMIT}。SHA-256: ${RELEASE_SHA256}'
         upstreamArtifact:
           - RELEASE_FILES
         # Gitee Go 解压目录制品时只保留末级目录 release，不保留父目录 artifacts。
@@ -58,18 +76,20 @@ stages:
               value: 'yes'
 
   - name: verify
-    displayName: 下载并校验发行附件
+    displayName: 下载并校验源码 ZIP、tar.gz 和发行附件
     strategy: naturally
     trigger: auto
     steps:
       - step: build@dotnet
         name: verify_zip
-        displayName: 校验发行附件 SHA-256
+        displayName: 核对源码提交和发行附件 SHA-256
         dotnetVersion: '10.0'
         commands:
           - |
             set -eu
-            url="https://gitee.com/lnsyzjw/yi-kd-web-client/releases/download/$RELEASE_TAG/$RELEASE_ARCHIVE"
+            repo="https://gitee.com/lnsyzjw/yi-kd-web-client"
+            bash eng/release-sources.sh verify "$RELEASE_TAG" "$RELEASE_COMMIT" "$repo"
+            url="$repo/releases/download/$RELEASE_TAG/$RELEASE_ARCHIVE"
             for attempt in 1 2 3 4 5; do
               if curl -fsSL --max-time 60 "$url?sha256=$RELEASE_SHA256" -o "$RELEASE_ARCHIVE" &&
                  echo "$RELEASE_SHA256  $RELEASE_ARCHIVE" | sha256sum --check -; then

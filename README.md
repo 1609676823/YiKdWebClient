@@ -115,11 +115,13 @@ GitHub 和 Gitee 各有两个任务。**推送代码、推送标签、创建或�
 | YiKdWebClient Release - 手动发布 | 在 [GitHub Actions](https://github.com/1609676823/YiKdWebClient/actions/workflows/release.yml) 点击 **Run workflow**，或在 [Gitee Go](https://gitee.com/lnsyzjw/yi-kd-web-client/gitee_go/pipelines?codeRef=master&codeType=branch) 点击对应的 **运行**。选择 `master`。如需立即更新两站，请分别执行。 |
 | YiKdWebClient Daily - 每日更新 | 两站各自于每天 **UTC 00:00（北京时间 08:00）** 启动，无需推送。实际完成时间取决于排队和构建耗时。 |
 
-发新版本时，递增 [YiKdWebClient.csproj](YiKdWebClient/YiKdWebClient.csproj) 中的 `VersionPrefix`（三段或四段数字），推送后手动运行或等待每日更新。新版本自动创建标签和发行版；同版本替换原 ZIP 并更新发行说明，下载地址不变。其他版本不受影响。
+发新版本时，递增 [YiKdWebClient.csproj](YiKdWebClient/YiKdWebClient.csproj) 中的 `VersionPrefix`（三段或四段数字），推送后手动运行或等待每日更新。新版本自动创建标签和发行版；同版本更新发行说明、编译 ZIP 和当前版本的 Git 标签，下载地址不变。其他版本不受影响。
 
-如果要重跑同一次构建，在新流程的运行记录中选择“重新运行流水线”或 **Re-run all jobs**。历史记录可能使用旧代码和旧配置，构建最新代码请用上表的手动入口。已有 Git 标签不移动，ZIP 对应的实际构建提交和 SHA-256 见各站发行说明。
+两站的 **Source code (zip)** 和 **Source code (tar.gz)** 均由版本标签自动生成。发布时核对源码归档中的提交与编译提交是否一致。若标签已指向本次提交，无需再次移动。发行页顶部可能仍显示首次发布时间，请以发行说明中的 UTC 时间、构建提交和编译 ZIP 的 SHA-256 为准。
 
-每个 ZIP 含客户端 DLL、输出目录中的依赖、XML 文档、一个多目标框架 NuGet 包、README 和许可证。示例程序、服务端示例插件、测试程序集及本地配置不打包。**不会向 NuGet.org 推包**。NuGet 可能缓存同版本包，向使用者正式分发代码变更时建议递增版本号。
+同版本标签会移动，已克隆的本地标签不会自动跟随；需要固定源码时请记录完整提交号。要构建最新代码，请从上表的手动入口启动。历史运行可能使用旧配置；新流程在同步标签前会检查 `master`，拒绝用过期构建覆盖新版本。
+
+编译 ZIP 含客户端 DLL、输出目录中的依赖、XML 文档、一个多目标框架 NuGet 包、README 和许可证。示例程序、服务端示例插件、测试程序集及本地配置不打进编译包。**不会向 NuGet.org 推包**。NuGet 可能缓存同版本包，向使用者正式分发代码变更时建议递增版本号。
 
 本地验证（.NET 10 SDK 或更高，在仓库根目录执行；只生成 `artifacts/release/` 下的 ZIP，不会发布）：
 

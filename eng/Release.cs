@@ -107,12 +107,14 @@ if (args[0] == "gitee")
     // Gitee Go 通过工作区的 GITEE_PARAMS 向下游原生发行插件传值。
     var branch = Environment.GetEnvironmentVariable("GITEE_BRANCH");
     var commit = Run(true, "git", "rev-parse", "HEAD").Trim();
-    // 只有 master 可发布。已发布的版本也要重新上传，不移动原有标签。
-    var skip = branch != "master" || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITEE_PULL_ID"));
+    // 只有 master 的非 PR 构建可以同步版本标签和发布附件。
+    var skip = branch != "master" || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITEE_PULL_ID"))
+        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITEE_PULL_REQUEST_ID"));
     Console.WriteLine($"Gitee: branch={branch}, tag={tag}, skip={skip}");
     File.AppendAllText("GITEE_PARAMS",
         $"RELEASE_TAG={tag}\nRELEASE_ARCHIVE={archive}\nRELEASE_SHA256={digest}\n" +
-        $"RELEASE_COMMIT={commit}\nRELEASE_SKIP={(skip ? "yes" : "no")}\n");
+        $"RELEASE_COMMIT={commit}\nRELEASE_UTC={DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}\n" +
+        $"RELEASE_SKIP={(skip ? "yes" : "no")}\n");
 }
 
 static string Run(bool capture, string command, params string[] arguments)
