@@ -69,6 +69,10 @@ YiKdWebClient 是一个用于调用 **金蝶云星空 WebAPI** 的轻量级 .NET
 
 ## 2. 安装
 
+**下载编译好的版本：** [Gitee 发行版](https://gitee.com/lnsyzjw/yi-kd-web-client/releases) · [GitHub Releases](https://github.com/1609676823/YiKdWebClient/releases/latest)
+
+选择 `YiKdWebClient-v<版本>.zip`，不要选平台生成的 Source code。解压后可直接把含 `.nupkg` 的目录添加为本地 NuGet 源；也可按目标框架选择目录（例如 `net48` 或 `net8.0`），引用其中的 `YiKdWebClient.dll`，并保留同目录下的依赖。不要混用不同框架的 DLL。配置文件请按第 3 节单独创建。
+
 ### 2.1 Visual Studio NuGet 管理器
 
 在解决方案资源管理器中右击项目，选择“管理 NuGet 程序包”，搜索并安装 `YiKdWebClient`。
@@ -88,6 +92,20 @@ dotnet add package YiKdWebClient
 ```
 
 如果直接引用本仓库源码，可参考 `ConsoleTestNet80/ConsoleTestNet80.csproj` 中的 `ProjectReference`。
+
+### 2.4 维护者：自动发布
+
+在 [YiKdWebClient.csproj](YiKdWebClient/YiKdWebClient.csproj) 中递增 `VersionPrefix`（三段或四段数字，例如 `1.0.0.34`），将同一提交推送到两个仓库的 `master`。程序集版本、文件版本、NuGet 包和发行标签均由它派生，无需手动打标签。
+
+- [Gitee Go](https://gitee.com/lnsyzjw/yi-kd-web-client/gitee_go) 和 [GitHub Actions](https://github.com/1609676823/YiKdWebClient/actions/workflows/release.yml) 分别运行单元测试、构建客户端全部目标框架，核对 NuGet 包和独立 DLL 后创建 `v<版本>` 发行版。相同版本再次运行不会替换原附件。GitHub PR 只验证、不发布。
+- 单个 ZIP 含客户端 DLL、复制到输出目录的依赖、XML 文档、一个多目标框架 NuGet 包、README 和许可证。示例程序、服务端示例插件、测试程序集及本地配置不打包。两端独立构建，请用各自发行说明中的 SHA-256 校验。流水线不向 NuGet.org 推包。
+- 如需重试，在对应平台对同一提交重新运行。若标签已指向其他提交或已有发行版缺少目标附件，先核实原版本，不要移动标签或覆盖历史文件。
+
+本地验证（.NET 10 SDK 或更高，在仓库根目录执行；只生成 `artifacts/release/` 下的 ZIP，不会发布）：
+
+```shell
+dotnet run --file eng/Release.cs -- pack
+```
 
 ## 3. 配置 appsettings.xml
 

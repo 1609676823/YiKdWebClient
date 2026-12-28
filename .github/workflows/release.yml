@@ -1,0 +1,88 @@
+name: YiKdWebClient Release
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Test and package all frameworks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      tag: ${{ steps.pack.outputs.tag }}
+      archive: ${{ steps.pack.outputs.archive }}
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - id: pack
+        run: dotnet run --file eng/Release.cs -- github
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: artifacts/release/${{ steps.pack.outputs.archive }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish ${{ needs.package.outputs.tag }}
+    needs: package
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ needs.package.outputs.tag }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.package.outputs.archive }}
+          skip-decompress: true
+      - name: Create the release only if the version is new
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.package.outputs.tag }}
+          ARCHIVE: ${{ needs.package.outputs.archive }}
+          SHA256: ${{ needs.package.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ && "$ARCHIVE" == "YiKdWebClient-$TAG.zip" ]]
+          printf '%s  %s\n' "$SHA256" "$ARCHIVE" | sha256sum --check -
+          repo="repos/$GITHUB_REPOSITORY"
+          release=$(gh api --paginate "$repo/releases?per_page=100" |
+            jq -c --arg tag "$TAG" '.[] | select(.tag_name == $tag)')
+          if [[ -n "$release" ]]; then
+            jq -e --arg file "$ARCHIVE" '(.draft | not) and any(.assets[];
+              .name == $file and .state == "uploaded" and .size > 0)' <<< "$release"
+            echo "$TAG already published. Keeping the original ZIP."
+            exit 0
+          fi
+
+          refs=$(gh api "$repo/git/matching-refs/tags/$TAG")
+          if jq -e --arg ref "refs/tags/$TAG" 'any(.[]; .ref == $ref)' <<< "$refs"; then
+            commit=$(gh api "$repo/commits/$TAG" --jq .sha)
+            if [[ "$commit" != "$GITHUB_SHA" ]]; then
+              echo "::error::$TAG points to another commit: $commit"
+              exit 1
+            fi
+          fi
+
+          gh release create "$TAG" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "$TAG" \
+            --notes "YiKdWebClient $TAG：各目标框架的 DLL、XML 文档及 NuGet 包。下载 $ARCHIVE，按目标框架选择 DLL 或使用 .nupkg。SHA-256: $SHA256"
+          gh api "$repo/releases/tags/$TAG" | jq -e --arg file "$ARCHIVE" --arg hash "sha256:$SHA256" \
+            'any(.assets[]; .name == $file and .state == "uploaded" and .digest == $hash)'

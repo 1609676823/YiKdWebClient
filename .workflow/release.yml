@@ -1,0 +1,78 @@
+version: '1.0'
+name: release
+displayName: YiKdWebClient Release
+triggers:
+  push:
+    branches:
+      precise:
+        - master
+strategy:
+  blocking: true
+  stepTimeout: 25
+stages:
+  - name: package
+    displayName: 测试并打包全部目标框架
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: build@dotnet
+        name: pack
+        displayName: 编译、测试并校验 ZIP
+        dotnetVersion: '10.0'
+        commands:
+          - dotnet run --file eng/Release.cs -- gitee
+        artifacts:
+          - name: RELEASE_FILES
+            path:
+              - ./artifacts/release
+            type: .tar.gz
+        caches:
+          - ~/.nuget/packages
+        strategy:
+          retry: '1'
+          resource:
+            cpu: '2'
+            memory: '4'
+
+  - name: publish
+    displayName: 仅发布新版本
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: release@gitee
+        name: publish_release
+        displayName: 创建 Gitee 发行版
+        releaseName: '${RELEASE_TAG}'
+        tagName: '${RELEASE_TAG}'
+        description: 'YiKdWebClient ${RELEASE_TAG}：各目标框架的 DLL、XML 文档及 NuGet 包。下载 ${RELEASE_ARCHIVE}，按目标框架选择 DLL 或使用 .nupkg。SHA-256: ${RELEASE_SHA256}'
+        upstreamArtifact:
+          - RELEASE_FILES
+        assertFiles:
+          - './artifacts/release/${RELEASE_ARCHIVE}'
+        prerelease: false
+        allowUpdate: false
+        strategy:
+          expression:
+            - logicalOperator: ''
+              key: '${RELEASE_SKIP}'
+              relationalOperator: '=='
+              value: 'yes'
+
+  - name: verify
+    displayName: 回下载验证
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: build@dotnet
+        name: verify_zip
+        displayName: 校验发行附件 SHA-256
+        dotnetVersion: '10.0'
+        commands:
+          - curl --fail --silent --show-error --location --retry 4 --retry-all-errors --retry-delay 3 --max-time 60 "https://gitee.com/lnsyzjw/yi-kd-web-client/releases/download/$RELEASE_TAG/$RELEASE_ARCHIVE" --output "$RELEASE_ARCHIVE"
+          - echo "$RELEASE_SHA256  $RELEASE_ARCHIVE" | sha256sum --check -
+        strategy:
+          expression:
+            - logicalOperator: ''
+              key: '${RELEASE_SKIP}'
+              relationalOperator: '=='
+              value: 'yes'
