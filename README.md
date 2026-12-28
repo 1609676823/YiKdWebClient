@@ -106,15 +106,16 @@ dotnet add package YiKdWebClient
 
 如果直接引用本仓库源码，可参考 `ConsoleTestNet80/ConsoleTestNet80.csproj` 中的 `ProjectReference`。
 
-### 2.4 维护者：自动发布
+### 2.4 维护者：手动发布与每日更新
 
-两站分别测试并构建 `master` 上的所有目标框架。**新版本自动创建标签和发行版；同版本重新构建会替换原 ZIP 并更新发行说明，下载地址不变。** 其他版本不受影响。GitHub PR 只验证，不发布。
+GitHub 和 Gitee 各有两个任务。**推送代码、推送标签、创建或合并 PR 都不会触发构建。** 两站只在手动运行或每日定时执行时，测试并打包各自 `master` 上的最新代码。
 
-| 触发方式 | 操作 |
+| 任务 | 运行方式 |
 | --- | --- |
-| 推送 | 将提交推送到两个仓库的 `master`。发新版本时，只需递增 [YiKdWebClient.csproj](YiKdWebClient/YiKdWebClient.csproj) 中的 `VersionPrefix`（三段或四段数字，例如 `1.0.0.34`）。 |
-| 手动构建最新代码 | 在 [Gitee Go](https://gitee.com/lnsyzjw/yi-kd-web-client/gitee_go) 运行 `YiKdWebClient Release`；在 [GitHub Actions](https://github.com/1609676823/YiKdWebClient/actions/workflows/release.yml) 点击 **Run workflow**。选择 `master`，无需改版本号。 |
-| 定时构建 | 每天 **UTC 00:00（北京时间 08:00）**，Gitee Go 定时触发同一条发布流水线，[GitHub Daily](https://github.com/1609676823/YiKdWebClient/actions/workflows/daily.yml) 调用同一个 Release 作业。平台排队可能导致延迟。 |
+| YiKdWebClient Release - 手动发布 | 在 [GitHub Actions](https://github.com/1609676823/YiKdWebClient/actions/workflows/release.yml) 点击 **Run workflow**，或在 [Gitee Go](https://gitee.com/lnsyzjw/yi-kd-web-client/gitee_go/pipelines?codeRef=master&codeType=branch) 点击对应的 **运行**。选择 `master`。如需立即更新两站，请分别执行。 |
+| YiKdWebClient Daily - 每日更新 | 两站各自于每天 **UTC 00:00（北京时间 08:00）** 启动，无需推送。实际完成时间取决于排队和构建耗时。 |
+
+发新版本时，递增 [YiKdWebClient.csproj](YiKdWebClient/YiKdWebClient.csproj) 中的 `VersionPrefix`（三段或四段数字），推送后手动运行或等待每日更新。新版本自动创建标签和发行版；同版本替换原 ZIP 并更新发行说明，下载地址不变。其他版本不受影响。
 
 如果要重跑同一次构建，在新流程的运行记录中选择“重新运行流水线”或 **Re-run all jobs**。历史记录可能使用旧代码和旧配置，构建最新代码请用上表的手动入口。已有 Git 标签不移动，ZIP 对应的实际构建提交和 SHA-256 见各站发行说明。
 
