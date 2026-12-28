@@ -114,7 +114,7 @@ dotnet add package YiKdWebClient
 | --- | --- |
 | 推送 | 将提交推送到两个仓库的 `master`。发新版本时，只需递增 [YiKdWebClient.csproj](YiKdWebClient/YiKdWebClient.csproj) 中的 `VersionPrefix`（三段或四段数字，例如 `1.0.0.34`）。 |
 | 手动构建最新代码 | 在 [Gitee Go](https://gitee.com/lnsyzjw/yi-kd-web-client/gitee_go) 运行 `YiKdWebClient Release`；在 [GitHub Actions](https://github.com/1609676823/YiKdWebClient/actions/workflows/release.yml) 点击 **Run workflow**。选择 `master`，无需改版本号。 |
-| 定时构建 | 每天北京时间 **03:17**，Gitee Go 定时触发同一条发布流水线，[GitHub Daily](https://github.com/1609676823/YiKdWebClient/actions/workflows/daily.yml) 调用同一个 Release 作业。平台排队可能导致延迟。 |
+| 定时构建 | 每天 **UTC 00:00（北京时间 08:00）**，Gitee Go 定时触发同一条发布流水线，[GitHub Daily](https://github.com/1609676823/YiKdWebClient/actions/workflows/daily.yml) 调用同一个 Release 作业。平台排队可能导致延迟。 |
 
 如果要重跑同一次构建，在新流程的运行记录中选择“重新运行流水线”或 **Re-run all jobs**。历史记录可能使用旧代码和旧配置，构建最新代码请用上表的手动入口。已有 Git 标签不移动，ZIP 对应的实际构建提交和 SHA-256 见各站发行说明。
 

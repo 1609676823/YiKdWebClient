@@ -2,8 +2,8 @@ name: YiKdWebClient Daily
 
 on:
   schedule:
-    # GitHub 使用 UTC，19:17 对应北京时间次日 03:17。
-    - cron: '17 19 * * *'
+    # 每天 UTC 00:00，即北京时间 08:00。
+    - cron: '0 0 * * *'
   workflow_dispatch:
 
 permissions:
