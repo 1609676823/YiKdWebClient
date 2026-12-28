@@ -99,7 +99,7 @@ dotnet add package YiKdWebClient
 
 - [Gitee Go](https://gitee.com/lnsyzjw/yi-kd-web-client/gitee_go) 和 [GitHub Actions](https://github.com/1609676823/YiKdWebClient/actions/workflows/release.yml) 分别运行单元测试、构建客户端全部目标框架，核对 NuGet 包和独立 DLL 后创建 `v<版本>` 发行版。相同版本再次运行不会替换原附件。GitHub PR 只验证、不发布。
 - 单个 ZIP 含客户端 DLL、复制到输出目录的依赖、XML 文档、一个多目标框架 NuGet 包、README 和许可证。示例程序、服务端示例插件、测试程序集及本地配置不打包。两端独立构建，请用各自发行说明中的 SHA-256 校验。流水线不向 NuGet.org 推包。
-- 如需重试，在对应平台对同一提交重新运行。若标签已指向其他提交或已有发行版缺少目标附件，先核实原版本，不要移动标签或覆盖历史文件。
+- 如需重试，在对应平台对同一提交重新运行。若标签已指向其他提交或已有发行版缺少目标附件，流水线会停止。若 Gitee 上传中断，确认发行版为空且标签仍指向原提交后，可在原构建的“编辑运行”中仅对本次重试允许更新，补传原构建的 ZIP。不要移动标签或覆盖已有附件。
 
 本地验证（.NET 10 SDK 或更高，在仓库根目录执行；只生成 `artifacts/release/` 下的 ZIP，不会发布）：
 

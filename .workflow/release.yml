@@ -47,8 +47,9 @@ stages:
         description: 'YiKdWebClient ${RELEASE_TAG}：各目标框架的 DLL、XML 文档及 NuGet 包。下载 ${RELEASE_ARCHIVE}，按目标框架选择 DLL 或使用 .nupkg。SHA-256: ${RELEASE_SHA256}'
         upstreamArtifact:
           - RELEASE_FILES
+        # Gitee Go 解压目录制品时只保留末级目录 release，不保留父目录 artifacts。
         assertFiles:
-          - './artifacts/release/${RELEASE_ARCHIVE}'
+          - './release/${RELEASE_ARCHIVE}'
         prerelease: false
         allowUpdate: false
         strategy:
@@ -59,7 +60,7 @@ stages:
               value: 'yes'
 
   - name: verify
-    displayName: 回下载验证
+    displayName: 下载并校验发行附件
     strategy: naturally
     trigger: auto
     steps:
