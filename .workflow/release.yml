@@ -1,14 +1,8 @@
 version: '1.0'
 name: release
-displayName: YiKdWebClient Release
-triggers:
-  push:
-    branches:
-      precise:
-        - master
-  schedule:
-    # 每天 UTC 00:00；Gitee Go 使用北京时间 08:00，第一段为秒。
-    - cron: '0 0 8 * * ?'
+displayName: YiKdWebClient Release - 手动发布
+# 不配置自动触发器，从 Gitee Go 页面选择 master 手动运行。
+# 两条流水线共用 eng/Release.cs；本段及以下阶段与另一条流水线保持一致。
 strategy:
   blocking: true
   stepTimeout: 25

@@ -1,11 +1,8 @@
-name: YiKdWebClient Release
+name: YiKdWebClient Release - 手动发布
 
 on:
-  push:
-    branches: [master]
-  pull_request:
-    branches: [master]
   workflow_dispatch:
+  # 供 daily.yml 复用，调用时沿用调用方的事件和分支。
   workflow_call:
 
 permissions:
@@ -14,6 +11,7 @@ permissions:
 jobs:
   package:
     name: Test and package all frameworks
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -40,7 +38,6 @@ jobs:
   release:
     name: Publish ${{ needs.package.outputs.tag }}
     needs: package
-    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

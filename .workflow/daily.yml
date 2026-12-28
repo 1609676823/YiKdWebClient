@@ -1,0 +1,89 @@
+version: '1.0'
+name: daily
+displayName: YiKdWebClient Daily - 每日更新
+triggers:
+  schedule:
+    # 每天 UTC 00:00；Gitee Go 使用北京时间 08:00，第一段为秒。
+    - cron: '0 0 8 * * ?'
+# 两条流水线共用 eng/Release.cs；本段及以下阶段与另一条流水线保持一致。
+strategy:
+  blocking: true
+  stepTimeout: 25
+stages:
+  - name: package
+    displayName: 测试并打包全部目标框架
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: build@dotnet
+        name: pack
+        displayName: 编译、测试并校验 ZIP
+        dotnetVersion: '10.0'
+        commands:
+          - dotnet run --file eng/Release.cs -- gitee
+        artifacts:
+          - name: RELEASE_FILES
+            path:
+              - ./artifacts/release
+            type: .tar.gz
+        caches:
+          - ~/.nuget/packages
+        strategy:
+          retry: '1'
+          resource:
+            cpu: '2'
+            memory: '4'
+
+  - name: publish
+    displayName: 发布新版本或替换同版本附件
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: release@gitee
+        name: publish_release
+        displayName: 创建或更新 Gitee 发行版
+        releaseName: '${RELEASE_TAG}'
+        tagName: '${RELEASE_TAG}'
+        # 插件会先按文件名读取描述，变量展开后须小于文件名长度上限（255 字节）。
+        description: '${RELEASE_ARCHIVE}：多框架 DLL、XML 文档及 NuGet 包。构建提交：${RELEASE_COMMIT}。SHA-256: ${RELEASE_SHA256}'
+        upstreamArtifact:
+          - RELEASE_FILES
+        # Gitee Go 解压目录制品时只保留末级目录 release，不保留父目录 artifacts。
+        assertFiles:
+          - './release/${RELEASE_ARCHIVE}'
+        prerelease: false
+        allowUpdate: true
+        strategy:
+          expression:
+            - logicalOperator: ''
+              key: '${RELEASE_SKIP}'
+              relationalOperator: '=='
+              value: 'yes'
+
+  - name: verify
+    displayName: 下载并校验发行附件
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: build@dotnet
+        name: verify_zip
+        displayName: 校验发行附件 SHA-256
+        dotnetVersion: '10.0'
+        commands:
+          - |
+            set -eu
+            url="https://gitee.com/lnsyzjw/yi-kd-web-client/releases/download/$RELEASE_TAG/$RELEASE_ARCHIVE"
+            for attempt in 1 2 3 4 5; do
+              if curl -fsSL --max-time 60 "$url?sha256=$RELEASE_SHA256" -o "$RELEASE_ARCHIVE" &&
+                 echo "$RELEASE_SHA256  $RELEASE_ARCHIVE" | sha256sum --check -; then
+                exit 0
+              fi
+              sleep 5
+            done
+            exit 1
+        strategy:
+          expression:
+            - logicalOperator: ''
+              key: '${RELEASE_SKIP}'
+              relationalOperator: '=='
+              value: 'yes'

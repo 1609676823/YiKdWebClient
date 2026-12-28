@@ -1,10 +1,9 @@
-name: YiKdWebClient Daily
+name: YiKdWebClient Daily - 每日更新
 
 on:
   schedule:
     # 每天 UTC 00:00，即北京时间 08:00。
     - cron: '0 0 * * *'
-  workflow_dispatch:
 
 permissions:
   contents: write
