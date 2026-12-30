@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
 
 namespace YiKdWebClient.AuthService
 {
@@ -44,10 +43,8 @@ namespace YiKdWebClient.AuthService
                 CommonService.WebHelperServices webHelperServices = new CommonService.WebHelperServices();
                 webHelperServices.Timeout = this.Timeout;
                 webHelperServices.RequestHeaders = this.RequestHeaders;
-                Task<string> postTask = webHelperServices.SendHttpRequestAsync(loginapiurl, requestWebModel.RealRequestBody);
-                postTask.Wait(); // 阻塞直到任务完成 
-
-                requestWebModel.RealResponseBody = postTask.Result;
+                requestWebModel.RealResponseBody = webHelperServices.SendHttpRequest(
+                    loginapiurl, requestWebModel.RealRequestBody);
                 requestWebModel.Cookie = webHelperServices.cookies;
 
 

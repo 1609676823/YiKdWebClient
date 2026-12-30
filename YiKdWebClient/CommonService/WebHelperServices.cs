@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -11,7 +10,7 @@ using System.Threading.Tasks;
 namespace YiKdWebClient.CommonService
 {
     /// <summary>
-    /// 
+    /// 发送金蝶 WebAPI 的 JSON 请求，并记录响应头和会话 Cookie。
     /// </summary>
     public class WebHelperServices
     {
@@ -39,111 +38,47 @@ namespace YiKdWebClient.CommonService
         /// 
         /// </summary>
         public TimeSpan Timeout = System.Threading.Timeout.InfiniteTimeSpan;
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="url"></param>
-        /// <param name="postData"></param>
-        /// <returns></returns>
-        public  async Task<string> SendHttpRequestAsync(string url, string postData = "")
-        {
 
-            HttpClientHandler handler = new HttpClientHandler();        
-            CookieContainer cookieContainer = new CookieContainer();//创建CookieContainer
+        /// <summary>同步发送 JSON 请求，供登录、业务操作和注销等同步接口使用。</summary>
+        /// <remarks>在此处等待 HTTP 请求完成，业务层无需直接处理异步任务。</remarks>
+        internal string SendHttpRequest(string url, string postData = "")
+        {
+            return SendHttpRequestAsync(url, postData).GetAwaiter().GetResult();
+        }
+
+        /// <summary>异步发送 JSON 请求，返回 UTF-8 响应正文。</summary>
+        /// <remarks>同步入口会阻塞调用线程，因此内部等待不应依赖调用方的同步上下文。</remarks>
+        public async Task<string> SendHttpRequestAsync(string url, string postData = "")
+        {
+            var handler = new HttpClientHandler();
             if (cookies.Count > 0)
             {
-
                 handler.CookieContainer = cookies;
+            }
 
-
-            }    
-             // 创建 HttpClient 实例  
-            HttpClient client = new HttpClient(handler);
+            using var client = new HttpClient(handler);
             client.DefaultRequestHeaders.Clear();
             client.DefaultRequestHeaders.Add("Accept-Charset", "utf-8");
-            client.Timeout= Timeout;
-            #region MyRegion
-            //client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-            //client.DefaultRequestHeaders.Add("Content-Type", "application/json; charset=utf-8");
-            // client.DefaultRequestHeaders.Add("Accept", "application/json");
-            #endregion
-            
+            client.Timeout = Timeout;
 
-            // 创建一个 HttpRequestMessage 实例
-
-            HttpRequestMessage request = new HttpRequestMessage();
-           // request.Headers.Add("Accept-Charset", "utf-8");
-            request.Method = HttpMethod; // 设置请求方法
-            request.RequestUri = new Uri(url); // 设置请求的 URI  
-
-            StringContent requestContent = new StringContent(postData, Encoding.UTF8, "application/json"); ; // 示例请求内容  
-            request.Content = requestContent; // 设置内容类型为 JSON
-          
-            // string cookiestring = string.Join(";", cookies);
-            //if (cookies.Count()>0)
-            //{
-
-            //    //client.DefaultRequestHeaders.Add("Cookie", cookiestring);
-            //    //request.Headers.Add("Cookie", cookiestring);
-            //    client.DefaultRequestHeaders.Add("Cookie", cookies);
-            //    request.Headers.Add("Cookie", cookies);
-
-
-            //}
-            #region 添加自定义请求头
-
-
-            if (RequestHeaders.Count>0)
+            using var request = new HttpRequestMessage(HttpMethod, new Uri(url))
             {
-                foreach (KeyValuePair<string,string> RequestHeaderItem in RequestHeaders) 
-                {
-                    client.DefaultRequestHeaders.Add(RequestHeaderItem.Key, RequestHeaderItem.Value);
-                    request.Headers.Add(RequestHeaderItem.Key, RequestHeaderItem.Value);
-                }
+                Content = new StringContent(postData, Encoding.UTF8, "application/json")
+            };
+
+            foreach (var header in RequestHeaders)
+            {
+                client.DefaultRequestHeaders.Add(header.Key, header.Value);
+                request.Headers.Add(header.Key, header.Value);
             }
-            #endregion
 
-            //  HttpResponseMessage response= await  client.SendAsync(request); 此方法异步时候偶发卡顿无反应，待观察
-            HttpResponseMessage response = client.SendAsync(request).Result;
-
-
-
-
-            #region 弃用
-            //// 创建一个 HttpRequestMessage 实例
-            //// 创建 POST 数据  
-            //HttpContent content = new StringContent(postData, Encoding.UTF8, "application/json");
-
-
-            //// 发送 POST 请求  
-            //HttpResponseMessage response = await client.PostAsync(url, content);
-            #endregion
-
-
-
-            // 确保请求成功  
+            using var response = await client.SendAsync(request).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
 
-            
-
-            // 读取响应内容为字符串  
-            //  string responseBody = await response.Content.ReadAsStringAsync();
-
-            byte[] responseByte= await response.Content.ReadAsByteArrayAsync();
-
-           string responseBody = Encoding.UTF8.GetString(responseByte);
-            this.ResponseHeaders = response.Headers;
-           // IEnumerable<string> responseHeadersCookie = response.Headers.GetValues("Set-Cookie");
-           // webModel.Cookie = responseHeadersCookie;
-            this.cookies = handler.CookieContainer ;
-            //  webModel.RealResponseBody = responseBody;
-            //IEnumerator< KeyValuePair< string, IEnumerable<string> > > a = response.Headers.GetEnumerator();
-
-            this.cookies=handler.CookieContainer ;
-            handler.Dispose();
-            client.Dispose();
-            // 返回响应内容字符串  
-            return responseBody;
+            byte[] responseBytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+            ResponseHeaders = response.Headers;
+            cookies = handler.CookieContainer;
+            return Encoding.UTF8.GetString(responseBytes);
         }
     }
-    }
+}

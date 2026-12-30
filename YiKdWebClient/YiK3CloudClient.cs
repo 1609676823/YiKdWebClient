@@ -8,9 +8,14 @@ using System.Text.RegularExpressions;
 namespace YiKdWebClient
 {
 #pragma warning disable CS0618 // 类型或成员已过时
-    /// <summary>
-    /// 
-    /// </summary>
+    /// <summary>金蝶云星空 WebAPI 客户端。</summary>
+    /// <remarks>
+    /// <para>当前版本 SDK 优先提供同步业务接口，方便 ERP 对接时按顺序调用并逐步校验业务结果，
+    /// 同时保持调用方式简洁，兼容现有项目。</para>
+    /// <para>底层 HTTP 通信采用异步实现，由 HTTP 工具层统一封装同步调用入口。
+    /// 网络请求期间会占用调用线程，请根据业务场景和服务器处理能力控制并发量。</para>
+    /// <para>后续版本将根据实际需求考虑提供异步业务接口。</para>
+    /// </remarks>
     public class YiK3CloudClient:IDisposable
     {
         /// <summary>
@@ -112,8 +117,6 @@ namespace YiKdWebClient
             {
                 apiurl = this.AppSettingsModel.XKDApiServerUrl + ServicesStubpath;
             }
-            string resjson = string.Empty;
-
 
             #region 执行操作
             CommonService.WebHelperServices webHelperServices = new CommonService.WebHelperServices();
@@ -141,10 +144,7 @@ namespace YiKdWebClient
             }
             this.ReturnOperationWebModel.RealRequestBody = jsonString;
 
-
-            Task<string> postTask = webHelperServices.SendHttpRequestAsync(apiurl, jsonString);
-            postTask.Wait(); // 阻塞直到任务完成 
-            resjson = postTask.Result;
+            string resjson = webHelperServices.SendHttpRequest(apiurl, jsonString);
             this.ReturnOperationWebModel.RealResponseBody = resjson;
             if (this.LoginType.Equals(Model.LoginType.LoginByApiSignHeaders))
             {
@@ -327,22 +327,16 @@ namespace YiKdWebClient
         /// 登出
         /// </summary>
         public void Logout()
-
         {
             try
             {
-
-                string resjson = string.Empty;
-
                 CommonService.WebHelperServices webHelperServices = new CommonService.WebHelperServices();
                 webHelperServices.cookies = this.Cookie;
                 webHelperServices.Timeout = this.Timeout;
                 webHelperServices.RequestHeaders = this.RequestHeaders;
                 string apiurl = this.AppSettingsModel.XKDApiServerUrl + "Kingdee.BOS.WebApi.ServicesStub.AuthService.Logout.common.kdsvc";
 
-                Task<string> postTask = webHelperServices.SendHttpRequestAsync(apiurl);
-                postTask.Wait(); // 阻塞直到任务完成 
-                resjson = postTask.Result;
+                webHelperServices.SendHttpRequest(apiurl);
 
             }
             catch (Exception)
@@ -892,9 +886,7 @@ namespace YiKdWebClient
                 }
                 
 
-                Task<string> postTask = webHelperServices.SendHttpRequestAsync(apiurl);
-                postTask.Wait(); // 阻塞直到任务完成 
-                resjson = postTask.Result;
+                resjson = webHelperServices.SendHttpRequest(apiurl);
 
             }
             catch (Exception ex)

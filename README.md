@@ -8,7 +8,7 @@ YiKdWebClient 是一个面向 **金蝶云星空 WebAPI** 的多语言开源客�
 
 | 接入版本 | 适配状态 | 当前基准 | Gitee | GitHub |
 | --- | --- | --- | --- | --- |
-| C# | 已适配，当前项目 | `1.0.0.34` | [YiKdWebClient C#](https://gitee.com/lnsyzjw/yi-kd-web-client) | [YiKdWebClient C#](https://github.com/1609676823/YiKdWebClient) |
+| C# | 已适配，当前项目 | `1.0.0.35` | [YiKdWebClient C#](https://gitee.com/lnsyzjw/yi-kd-web-client) | [YiKdWebClient C#](https://github.com/1609676823/YiKdWebClient) |
 | Java | 已适配 | 对标 C# `1.0.0.32` | [YiKdWebClient Java](https://gitee.com/lnsyzjw/yi-kd-web-client-java) | [YiKdWebClient Java](https://github.com/1609676823/YiKdWebClient-Java) |
 | Python | 已适配 | 对标 C# `1.0.0.32` | [YiKdWebClient Python](https://gitee.com/lnsyzjw/yi-kd-web-client-python) | [YiKdWebClient Python](https://github.com/1609676823/YiKdWebClient-Python) |
 | Go | 已适配 | Go `v1.0.0`，对标 C# `1.0.0.32` | [YiKdWebClient Go](https://gitee.com/lnsyzjw/yi-kd-web-client-go) | [YiKdWebClient Go](https://github.com/1609676823/YiKdWebClient-Go) |
@@ -18,6 +18,14 @@ YiKdWebClient 是一个面向 **金蝶云星空 WebAPI** 的多语言开源客�
 ### 当前仓库
 
 YiKdWebClient 是一个用于调用 **金蝶云星空 WebAPI** 的轻量级 .NET 客户端。项目使用原生 HTTP 协议实现，移除了对金蝶官方 SDK 和 `Newtonsoft.Json` 的依赖，可用于 .NET、.NET Framework 与 .NET Standard 项目。
+
+### C# SDK 的同步业务接口
+
+当前版本优先提供同步业务接口，保持调用方式简洁并兼容现有项目。对接 ERP 时，请逐步校验业务结果。例如，调用 `Save()` 后先确认保存成功，再使用返回的单据 ID 提交。**方法返回不代表业务成功。**
+
+底层 HTTP 通信采用异步实现，同步等待统一封装在 HTTP 工具层。网络请求期间会占用调用线程，请根据业务场景和金蝶服务器的处理能力控制并发量。后续版本将根据实际需求考虑提供异步业务接口。
+
+**错误处理兼容性：** 同步业务接口仍按原方式返回错误信息，但 HTTP 失败或超时的提示可能不再带有聚合异常的前缀。请勿依赖固定的异常文案判断业务是否成功。
 
 ### 共同功能范围
 

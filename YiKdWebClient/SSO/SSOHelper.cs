@@ -5,7 +5,6 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Threading.Tasks;
 using YiKdWebClient.ComWebHelper;
 
 
@@ -607,10 +606,7 @@ namespace YiKdWebClient.SSO
                 webHelper.Body_UrlEncoded = new FormUrlEncodedContent(UrlEncodedkeyValuePairs!);
                 webHelper.bodyType = BodyType.urlencoded;
 
-
-                Task<string> RequestTask = webHelper.SendHttpRequestAsync(sSOLogoutObject.RequestLogoutUrl);
-                RequestTask.Wait(); // 阻塞直到任务完成 
-                res = RequestTask.Result;
+                res = webHelper.SendHttpRequest(sSOLogoutObject.RequestLogoutUrl);
             }
             catch (Exception ex)
             {
